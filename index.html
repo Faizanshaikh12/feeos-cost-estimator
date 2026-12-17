@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Communication cost estimator</title>
+<meta name="claude:search" content="A calculator that estimates WhatsApp, email and voice agent costs in rupees for institutes and students. Quantities and rates are editable, and the breakdown updates as you type.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef2f1;--card:#fff;--ink:#132a2a;--mute:#557070;--line:#cddbd8;--accent:#0b6e5f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1c1c;--card:#172828;--ink:#e6f1ee;--mute:#98b3ae;--line:#2c4442;--accent:#5fd0b8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1c1c;--card:#172828;--ink:#e6f1ee;--mute:#98b3ae;--line:#2c4442;--accent:#5fd0b8;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:880px;margin:auto;padding:24px 16px}
+h1{margin:0 0 16px;font-size:1.7rem}
+h2{font-size:1rem;margin:0 0 8px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0}
+select,input{width:110px;padding:7px 9px;font:inherit;text-align:right;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent)}
+.out{margin-top:16px}
+.total{font-size:2.4rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+p{color:var(--mute);margin:8px 0 0}
+button{margin-top:12px;font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>Communication cost estimator</h1>
+<form id="f" onsubmit="return false">
+<div class="grid">
+<section>
+<h2>Usage</h2>
+<label>Pricing period <select id="period"><option value="1">Monthly</option><option value="12">Yearly</option></select></label>
+<p>Message and call quantities below are per month.</p>
+<label>Institutes <input id="inst" type="number" min="0" step="1" value="1"></label>
+<label>Students per institute <input id="stu" type="number" min="0" step="1" value="100"></label>
+<label>WhatsApp messages per student <input id="wq" type="number" min="0" value="12"></label>
+<label>Emails per student <input id="eq" type="number" min="0" value="10"></label>
+<label>Voice calls per student <input id="vq" type="number" min="0" value="3"></label>
+</section>
+<section>
+<h2>Rates</h2>
+<label>WhatsApp, ₹ per message <input id="wr" type="number" min="0" step="any" value="0.20"></label>
+<label>Email, $ per 1,000 <input id="er" type="number" min="0" step="any" value="0.90"></label>
+<label>Voice agent, ₹ per call <input id="vr" type="number" min="0" step="any" value="4"></label>
+<label>₹ per US dollar <input id="fx" type="number" min="0" step="any" value="93"></label>
+<button type="reset">Reset to defaults</button>
+</section>
+</div>
+</form>
+<section class="out" aria-live="polite">
+<h2 id="head">Estimated monthly total</h2>
+<div class="total" id="total"></div>
+<p id="per"></p>
+<div class="wrap"><table>
+<thead><tr><th>Channel</th><th>Volume</th><th>Cost</th><th>Share</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<p>Estimate only. It covers usage charges for the volumes above, without taxes or other fees.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const num=id=>Math.max(0,parseFloat($(id).value)||0);
+const inr=v=>'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cnt=v=>v.toLocaleString('en-IN');
+function calc(){
+  const students=num('inst')*num('stu');
+  const m=Number($('period').value);
+  $('head').textContent='Estimated '+(m===12?'yearly':'monthly')+' total';
+  const w=students*num('wq')*m, e=students*num('eq')*m, v=students*num('vq')*m;
+  const list=[['WhatsApp',w,w*num('wr')],['Email',e,e/1000*num('er')*num('fx')],['Voice agent',v,v*num('vr')]];
+  const total=list.reduce((s,r)=>s+r[2],0);
+  $('total').textContent=inr(total);
+  $('per').textContent=cnt(students)+' students, '+inr(students?total/students:0)+' per student';
+  $('rows').innerHTML=list.map(r=>`<tr><td>${r[0]}</td><td>${cnt(r[1])}</td><td>${inr(r[2])}</td><td>${total?(r[2]/total*100).toFixed(1):'0.0'}%</td></tr>`).join('');
+}
+$('f').addEventListener('input',calc);
+$('f').addEventListener('reset',()=>setTimeout(calc));
+calc();
+</script>
+</body>
+</html>
